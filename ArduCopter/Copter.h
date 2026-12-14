@@ -214,6 +214,7 @@ public:
     friend class ModeFlowHold;
     friend class ModeFollow;
     friend class ModeGuided;
+    friend class ModeTiltGuided;
     friend class ModeLand;
     friend class ModeLoiter;
     friend class ModePosHold;
@@ -1007,6 +1008,9 @@ private:
 #endif
 #if MODE_GUIDED_ENABLED == ENABLED
     ModeGuided mode_guided;
+#endif
+#if MODE_TILT_GUIDED_ENABLED == ENABLED
+    ModeTiltGuided mode_tilt_guided;
 #endif
     ModeLand mode_land;
 #if MODE_LOITER_ENABLED == ENABLED

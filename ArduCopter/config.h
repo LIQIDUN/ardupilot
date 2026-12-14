@@ -206,6 +206,10 @@
 
 //////////////////////////////////////////////////////////////////////////////
 // GuidedNoGPS mode - control vehicle's angles from GCS
+#ifndef MODE_TILT_GUIDED_ENABLED
+# define MODE_TILT_GUIDED_ENABLED (MODE_GUIDED_ENABLED && (FRAME_CONFIG != HELI_FRAME))
+#endif
+
 #ifndef MODE_GUIDED_NOGPS_ENABLED
 # define MODE_GUIDED_NOGPS_ENABLED ENABLED
 #endif

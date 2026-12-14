@@ -1,5 +1,7 @@
 #pragma once
 
+#include "tilt_guided_reference.h"
+
 #include "Copter.h"
 #include <AP_Math/chirp.h>
 #include <AP_ExternalControl/AP_ExternalControl_config.h> // TODO why is this needed if Copter.h includes this
@@ -95,6 +97,8 @@ public:
         AUTOROTATE =   26,  // Autonomous autorotation
         AUTO_RTL =     27,  // Auto RTL, this is not a true mode, AUTO will report as this mode if entered to perform a DO_LAND_START Landing sequence
         TURTLE =       28,  // Flip over after crash
+
+        TILT_GUIDED =  33,  // continuous external trajectory tracking
 
         // Mode number 127 reserved for the "drone show mode" in the Skybrush
         // fork at https://github.com/skybrush-io/ardupilot
@@ -1145,6 +1149,46 @@ private:
     bool _paused;
 };
 
+#if MODE_TILT_GUIDED_ENABLED == ENABLED
+class ModeTiltGuided : public Mode {
+public:
+    Number mode_number() const override { return Number::TILT_GUIDED; }
+    bool init(bool ignore_checks) override;
+    void exit() override;
+    void run() override;
+    bool requires_GPS() const override { return true; }
+    bool has_manual_throttle() const override { return false; }
+    bool allows_arming(AP_Arming::Method method) const override;
+    bool has_user_takeoff(bool must_navigate) const override { return true; }
+    bool is_taking_off() const override;
+    bool is_autopilot() const override { return true; }
+    bool use_pilot_yaw() const override { return false; }
+    bool pause() override;
+    bool resume() override;
+    bool receive(const mavlink_oact_trajectory_full_t &packet);
+protected:
+    const char *name() const override { return "TILT_GUIDED"; }
+    const char *name4() const override { return "TGUI"; }
+private:
+    enum class LaunchStage : uint8_t { GROUND, TAKEOFF, HOVER, AIRBORNE };
+    bool do_user_takeoff_start(float takeoff_alt_cm) override;
+    void launch_hold_run();
+    LaunchStage _launch_stage = LaunchStage::GROUND;
+    Vector3f _launch_target_cm;
+    uint32_t _last_launch_log_ms = 0;
+    void hold_run();
+    bool tracking_run();
+    void coordinate_attitude();
+    bool timeout_recover();
+    TiltGuided::Stream _stream;
+    bool _paused = false;
+    uint32_t _last_log_ms = 0;
+    uint32_t _last_state_log_ms = 0;
+    Vector3f _position_cm, _velocity_cms, _accel_cmss;
+    uint64_t _consumed_stamp = 0;
+    bool _reference_loaded = false;
+};
+#endif
 
 class ModeGuidedNoGPS : public ModeGuided {
 

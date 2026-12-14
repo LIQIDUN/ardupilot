@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<mavlink>
+  <include>../../modules/mavlink/message_definitions/v1.0/all.xml</include>
+  <include>custom_overactuated.xml</include>
+  <enums>
+    <enum name="COPTER_MODE">
+      <entry value="33" name="COPTER_MODE_TILT_GUIDED"/>
+    </enum>
+  </enums>
+</mavlink>

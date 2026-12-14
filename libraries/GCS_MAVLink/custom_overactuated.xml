@@ -1,0 +1,21 @@
+<mavlink>
+  <!-- <include>common.xml</include> -->
+  <messages>
+    <message id="20000" name="OACT_TRAJECTORY_FULL">
+      <description>Full state trajectory for over-actuated quad</description>
+      <field type="uint64_t" name="time_usec">Timestamp (micros)</field>
+
+      <!-- 线性运动状态 (15 floats) -->
+      <field type="float[3]" name="pos">Position NED (m)</field>
+      <field type="float[3]" name="vel">Velocity NED (m/s)</field>
+      <field type="float[3]" name="acc">Accel NED (m/s^2)</field>
+      <field type="float[3]" name="jerk">Jerk NED (m/s^3)</field>
+      <field type="float[3]" name="snap">Snap NED (m/s^4)</field>
+
+      <!-- 实体机身前向世界方向及时间导数 (9 floats)，不是欧拉角 -->
+      <field type="float[3]" name="head">Desired body-forward unit vector in world NED</field>
+      <field type="float[3]" name="head_rate">Time derivative of body-forward vector in NED (1/s)</field>
+      <field type="float[3]" name="head_acc">Second time derivative of body-forward vector in NED (1/s^2)</field>
+    </message>
+  </messages>
+</mavlink>

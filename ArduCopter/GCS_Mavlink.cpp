@@ -1274,6 +1274,16 @@ void GCS_MAVLINK_Copter::handle_message(const mavlink_message_t &msg)
         break;
     }
 
+#if MODE_TILT_GUIDED_ENABLED == ENABLED
+    case MAVLINK_MSG_ID_OACT_TRAJECTORY_FULL:
+        if (copter.flightmode->mode_number() == Mode::Number::TILT_GUIDED) {
+            mavlink_oact_trajectory_full_t packet;
+            mavlink_msg_oact_trajectory_full_decode(&msg, &packet);
+            copter.mode_tilt_guided.receive(packet);
+        }
+        break;
+#endif
+
     case MAVLINK_MSG_ID_SET_POSITION_TARGET_LOCAL_NED:     // MAV ID: 84
     {
         // decode packet

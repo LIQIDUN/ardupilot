@@ -73,6 +73,12 @@ Mode *Copter::mode_from_mode_num(const Mode::Number mode)
             break;
 #endif
 
+#if MODE_TILT_GUIDED_ENABLED == ENABLED
+        case Mode::Number::TILT_GUIDED:
+            ret = &mode_tilt_guided;
+            break;
+#endif
+
         case Mode::Number::LAND:
             ret = &mode_land;
             break;
@@ -226,7 +232,10 @@ bool Copter::gcs_mode_enabled(const Mode::Number mode_num)
         (uint8_t)Mode::Number::SYSTEMID,
         (uint8_t)Mode::Number::AUTOROTATE,
         (uint8_t)Mode::Number::AUTO_RTL,
-        (uint8_t)Mode::Number::TURTLE
+        (uint8_t)Mode::Number::TURTLE,
+#if MODE_TILT_GUIDED_ENABLED == ENABLED
+        (uint8_t)Mode::Number::TILT_GUIDED,
+#endif
     };
 
     if (!block_GCS_mode_change((uint8_t)mode_num, mode_list, ARRAY_SIZE(mode_list))) {
