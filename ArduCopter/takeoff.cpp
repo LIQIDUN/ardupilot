@@ -18,9 +18,15 @@ bool Mode::do_user_takeoff_start(float takeoff_alt_cm)
 bool Mode::do_user_takeoff(float takeoff_alt_cm, bool must_navigate)
 {
     if (!copter.motors->armed()) {
+        if (mode_number() == Number::TILT_GUIDED) {
+            gcs().send_text(MAV_SEVERITY_WARNING, "TGUI takeoff: vehicle disarmed");
+        }
         return false;
     }
     if (!copter.ap.land_complete) {
+        if (mode_number() == Number::TILT_GUIDED) {
+            gcs().send_text(MAV_SEVERITY_WARNING, "TGUI takeoff: ground not confirmed");
+        }
         // can't takeoff again!
         return false;
     }
@@ -29,6 +35,9 @@ bool Mode::do_user_takeoff(float takeoff_alt_cm, bool must_navigate)
         return false;
     }
     if (takeoff_alt_cm <= copter.current_loc.alt) {
+        if (mode_number() == Number::TILT_GUIDED) {
+            gcs().send_text(MAV_SEVERITY_WARNING, "TGUI takeoff: target must be above vehicle");
+        }
         // can't takeoff downwards...
         return false;
     }
@@ -36,6 +45,9 @@ bool Mode::do_user_takeoff(float takeoff_alt_cm, bool must_navigate)
     // Vehicles using motor interlock should return false if motor interlock is disabled.
     // Interlock must be enabled to allow the controller to spool up the motor(s) for takeoff.
     if (!motors->get_interlock() && copter.ap.using_interlock) {
+        if (mode_number() == Number::TILT_GUIDED) {
+            gcs().send_text(MAV_SEVERITY_WARNING, "TGUI takeoff: motor interlock disabled");
+        }
         return false;
     }
 

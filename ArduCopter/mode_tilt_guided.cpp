@@ -7,24 +7,28 @@ bool ModeTiltGuided::init(bool /*ignore_checks*/)
     const AP_Arming::Method arm_method = copter.arming.last_arm_method();
     if (!motors->armed() ||
         (arm_method != AP_Arming::Method::RUDDER && arm_method != AP_Arming::Method::AUXSWITCH)) {
-        gcs().send_text(MAV_SEVERITY_WARNING, "TGUI: arm using RC first");
+        gcs().send_text(MAV_SEVERITY_WARNING, "TGUI entry: arm using RC first");
         return false;
     }
 
-    // Land detection can still be true during the initial takeoff spool-up.
-    // Require both a confirmed landing and settled ground motor state.
-    const auto spool = motors->get_spool_state();
-    if (!copter.ap.land_complete || !copter.ap.land_complete_maybe ||
-        copter.flightmode->is_taking_off() || copter.flightmode->is_landing() ||
-        (spool != AP_Motors::SpoolState::SHUT_DOWN && spool != AP_Motors::SpoolState::GROUND_IDLE) ||
-        motors->get_desired_spool_state() == AP_Motors::DesiredSpoolState::THROTTLE_UNLIMITED) {
-        gcs().send_text(MAV_SEVERITY_WARNING, "TGUI: requires settled ground state");
+    // AirMode can request full spool at idle. Use the native landing flags
+    // and pilot demand to guard the ground handover independently of spool.
+    if (copter.flightmode->is_taking_off() || copter.flightmode->is_landing()) {
+        gcs().send_text(MAV_SEVERITY_WARNING, "TGUI entry: takeoff or landing in progress");
+        return false;
+    }
+    if (!copter.ap.land_complete || !copter.ap.land_complete_maybe) {
+        gcs().send_text(MAV_SEVERITY_WARNING, "TGUI entry: ground not confirmed");
+        return false;
+    }
+    if (copter.flightmode->has_manual_throttle() && copter.channel_throttle->get_control_in() != 0) {
+        gcs().send_text(MAV_SEVERITY_WARNING, "TGUI entry: lower throttle");
         return false;
     }
 
     if (!copter.position_ok() || !copter.ekf_alt_ok() ||
         !std::isfinite(copter.g.tilt_guided_timeout.get())) {
-        gcs().send_text(MAV_SEVERITY_WARNING, "TGUI: check position, altitude or TG_TIMEOUT");
+        gcs().send_text(MAV_SEVERITY_WARNING, "TGUI entry: check EKF or TG_TIMEOUT");
         return false;
     }
     _stream.reset();
@@ -65,12 +69,18 @@ bool ModeTiltGuided::is_taking_off() const
 
 bool ModeTiltGuided::do_user_takeoff_start(float takeoff_alt_cm)
 {
-    // Mode::do_user_takeoff retains ARM/land/interlock/upward checks. Validate
-    // before converting float to Location's int32 altitude; never launch on OACT.
-    if (_launch_stage != LaunchStage::GROUND || !motors->armed() ||
-        !copter.ap.land_complete || !copter.position_ok() || !copter.ekf_alt_ok() ||
-        !std::isfinite(takeoff_alt_cm) || takeoff_alt_cm <= float(INT32_MIN) ||
+    // The common takeoff path checks arming, landing and motor interlock.
+    if (_launch_stage != LaunchStage::GROUND || !copter.ap.land_complete_maybe) {
+        gcs().send_text(MAV_SEVERITY_WARNING, "TGUI takeoff: not ready on ground");
+        return false;
+    }
+    if (!copter.position_ok() || !copter.ekf_alt_ok()) {
+        gcs().send_text(MAV_SEVERITY_WARNING, "TGUI takeoff: EKF position or height invalid");
+        return false;
+    }
+    if (!std::isfinite(takeoff_alt_cm) || takeoff_alt_cm <= float(INT32_MIN) ||
         takeoff_alt_cm >= float(INT32_MAX)) {
+        gcs().send_text(MAV_SEVERITY_WARNING, "TGUI takeoff: invalid target altitude");
         return false;
     }
     // NAV_TAKEOFF is relative to Home, not to the EKF origin. Deliberately
@@ -80,6 +90,7 @@ bool ModeTiltGuided::do_user_takeoff_start(float takeoff_alt_cm)
     int32_t origin_alt_cm;
     if (!target.get_alt_cm(Location::AltFrame::ABOVE_ORIGIN, origin_alt_cm) ||
         origin_alt_cm <= copter.inertial_nav.get_position_z_up_cm()) {
+        gcs().send_text(MAV_SEVERITY_WARNING, "TGUI takeoff: target must be above vehicle");
         return false;
     }
     _launch_target_cm = copter.inertial_nav.get_position_neu_cm();
