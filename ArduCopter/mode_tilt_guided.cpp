@@ -11,18 +11,14 @@ bool ModeTiltGuided::init(bool /*ignore_checks*/)
         return false;
     }
 
-    // AirMode can request full spool at idle. Use the native landing flags
-    // and pilot demand to guard the ground handover independently of spool.
+    // AirMode can request full spool on the ground. Use native landing
+    // and transition states to guard the handover independently of spool.
     if (copter.flightmode->is_taking_off() || copter.flightmode->is_landing()) {
         gcs().send_text(MAV_SEVERITY_WARNING, "TGUI entry: takeoff or landing in progress");
         return false;
     }
     if (!copter.ap.land_complete || !copter.ap.land_complete_maybe) {
         gcs().send_text(MAV_SEVERITY_WARNING, "TGUI entry: ground not confirmed");
-        return false;
-    }
-    if (copter.flightmode->has_manual_throttle() && copter.channel_throttle->get_control_in() != 0) {
-        gcs().send_text(MAV_SEVERITY_WARNING, "TGUI entry: lower throttle");
         return false;
     }
 
